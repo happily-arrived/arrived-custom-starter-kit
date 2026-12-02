@@ -6,8 +6,13 @@ import { Container } from "@/components/container";
 import { EventDetails } from "@/components/event-details";
 import { text } from "@/components/helpers";
 import { Markdown } from "@/components/markdown";
+import { ShareEvent } from "@/components/share-event";
 import type { CalendarEvent } from "@/lib/happily/calendar";
-import { getEventId, resolveEventEnv } from "@/lib/happily/config";
+import {
+  getEventId,
+  resolveEventEnv,
+  resolveShareUrl,
+} from "@/lib/happily/config";
 import { getPublicAttendees, getPublicEvent } from "@/lib/happily/queries";
 
 export default async function ConfirmationPage() {
@@ -37,6 +42,11 @@ export default async function ConfirmationPage() {
         }
       : null;
 
+  const shareUrl =
+    event.display_settings.displayShareButton === true
+      ? await resolveShareUrl(event.public_url)
+      : null;
+
   return (
     <main>
       <Container className="grid max-w-7xl gap-10 text-center">
@@ -59,8 +69,13 @@ export default async function ConfirmationPage() {
               {content.confirmationDescription}
             </Markdown>
           ) : null}
-          {calendarEvent ? (
-            <AddToCalendar event={calendarEvent} className="mt-8" />
+          {calendarEvent || shareUrl ? (
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+              {calendarEvent ? <AddToCalendar event={calendarEvent} /> : null}
+              {shareUrl ? (
+                <ShareEvent url={shareUrl} title={event.name} />
+              ) : null}
+            </div>
           ) : null}
         </section>
 

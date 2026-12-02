@@ -6,7 +6,11 @@ import "../globals.css";
 import { EventShell } from "@/components/event-shell";
 import { styleValue } from "@/components/helpers";
 import { PreviewBanner } from "@/components/preview-banner";
-import { isPreviewRequest, resolveEventEnv } from "@/lib/happily/config";
+import {
+  isPreviewRequest,
+  resolveEventEnv,
+  resolveShareUrl,
+} from "@/lib/happily/config";
 import { getPublicEvent } from "@/lib/happily/queries";
 
 // First-party analytics proxy host.
@@ -20,6 +24,10 @@ const openSans = Open_Sans({
 export async function generateMetadata(): Promise<Metadata> {
   const { event } = await getPublicEvent();
   const { metadata } = event;
+  const shareUrl = await resolveShareUrl(event.public_url);
+  const shareImages = metadata.share_image_url
+    ? [metadata.share_image_url]
+    : [];
 
   return {
     title: metadata.title || event.name,
@@ -28,7 +36,16 @@ export async function generateMetadata(): Promise<Metadata> {
       robots: "noindex, nofollow",
     }),
     openGraph: {
-      ...(metadata.image_url && { images: [metadata.image_url] }),
+      title: metadata.share_title,
+      description: metadata.share_description,
+      ...(shareUrl && { url: shareUrl }),
+      images: shareImages,
+    },
+    twitter: {
+      card: shareImages.length > 0 ? "summary_large_image" : "summary",
+      title: metadata.share_title,
+      description: metadata.share_description,
+      images: shareImages,
     },
   };
 }

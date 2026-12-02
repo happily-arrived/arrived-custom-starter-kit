@@ -102,6 +102,14 @@ pointing at `https://hx.happily.events` when `env === "prod"` **and** `event.ana
 never in preview or staging, so metrics only count real visits. Keep all analytics naming
 vendor-neutral (host, comments, docs) — it's "analytics", nothing more specific.
 
+**Social sharing.** The Share Event button on the confirmation page (`components/share-event.tsx`)
+is gated by `event.display_settings.displayShareButton`. The shared URL and `og:url` both come from
+`resolveShareUrl(event.public_url)` in `lib/happily/config.ts`: the request host is used only when
+the API returns null, and it is never sent to the API. The link-preview tags in `generateMetadata`
+come from `event.metadata.share_title`, `share_description` and `share_image_url` (null in staging,
+so previews have no image there). The kit computes no share defaults: titles, descriptions and the
+image are resolved by the API. UTMs and share intents live in `lib/happily/share-links.ts`.
+
 `queries.ts` exports the three canonical entry points — reuse them rather than calling
 `happilyClient` directly (the registration action is the one deliberate exception):
 
@@ -117,8 +125,9 @@ Don't "normalize" it without checking callers.
 **Layout vs. shell — don't conflate them.** `app/(event)/layout.tsx` is the Next.js layout: it
 fetches the event, maps `event.styles` onto the nine `--event-*` CSS custom properties on `<body>`
 (via `styleValue()` from `components/helpers.ts`, which supplies the fallbacks), derives
-title/description/robots/OG in `generateMetadata` from `event.metadata`, and owns the analytics
-script gate and the `<PreviewBanner>` (see above). Theming changes go here.
+title/description/robots in `generateMetadata` from `event.metadata` and the Open Graph / Twitter
+tags from its `share_*` fields (see "Social sharing"), and owns the analytics script gate and the
+`<PreviewBanner>` (see above). Theming changes go here.
 `components/event-shell.tsx` is a *presentational* wrapper rendered inside that layout: it owns
 `Header`/`Footer` and builds the nav. Structural changes go there.
 
@@ -127,7 +136,7 @@ register, host, sponsors, faqs) renders only when its data or content is non-emp
 `event.display_settings.sections.<key>.display` isn't `false`; `visibleSections()` in
 `components/helpers.ts` holds both checks, and the nav in `event-shell.tsx` reads the same result,
 so a section and its nav link never disagree. Hiding `register` also hides the hero and nav CTAs.
-The API normalizes the flag to visible when the event lacks the feature, so never check plans here,
+Section visibility is not plan-gated: the API returns each flag as saved, so never check plans here,
 and it still returns hidden sections' content (agenda sessions keep their speakers). Adding a section
 means dropping a component into `components/` and rendering it from here. Conditional pages
 (`confirmation`, `livestream`, `photos`) are sibling routes in the `(event)` group and call
@@ -144,9 +153,11 @@ Keep `/confirmation` working: the registration form redirects there (`components
 
 **Feature gating.** There is no central `event.features` object. Conditionals read straight off the
 event payload: `event.photos_toggle`, `event.live_toggle`, `event.display_add_to_calendar`,
-`event.display_settings.{buttonLinks,hideNavigation,sections}`, `event.content.displayAttendeesList`, plus
-sub-resource flags like `photo_gallery.enabled` and `livestream.enabled`. Grep for these names when
-adding a gated section.
+`event.display_settings.{buttonLinks,hideNavigation,sections,displayShareButton}`,
+`event.content.displayAttendeesList`, plus sub-resource flags like `photo_gallery.enabled` and
+`livestream.enabled`. Grep for these names when adding a gated section. `displayShareButton` is the
+one `display_settings` flag that is off unless it is `=== true`: null or missing means hidden, the
+opposite of the others (`?? true`).
 
 **Registration.** `<RegistrationForm>` (`"use client"`) drives React 19's `useActionState` against
 `submitRegistration` in `app/actions/register.ts`, bound with config first — signature is
@@ -172,6 +183,8 @@ from `generated/schema`.
   established fallback patterns.
 - `lib/happily/calendar.ts` — Google / Outlook / Office365 / Yahoo URL builders, ICS generation and
   download. Use these before hand-rolling calendar logic.
+- `lib/happily/share-links.ts` — share platforms, UTM tagging (`withShareUtm`), per-platform share
+  intents (`buildShareLink`) and the scheme-less display URL (`displayShareUrl`).
 - `lib/utils.ts` — `cn` (clsx + tailwind-merge) and `scrollToTargetAdjusted` (sticky-header-aware
   smooth scroll).
 
