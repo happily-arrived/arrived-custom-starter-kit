@@ -91,6 +91,11 @@ export interface components {
             id: string;
             name: string;
             subdomain: components["schemas"]["NullableString"];
+            /**
+             * Format: uri
+             * @description The event's public URL: the custom site URL, else the custom domain, else the happily.events subdomain. Built from the published event when one exists, otherwise from the draft. Null only when none is configured.
+             */
+            public_url: string | null;
             /** @description IANA timezone for event date/time display, when configured. */
             timezone: string | null;
             location: components["schemas"]["NullableString"];
@@ -174,6 +179,8 @@ export interface components {
             displayLocation: boolean | null;
             displayDate: boolean | null;
             hideNavigation: boolean | null;
+            /** @description Whether the confirmation page shows the Share Event button. Null means off. */
+            displayShareButton: boolean | null;
             /** @description CTA button text and visibility for the hero and navigation. */
             buttonLinks: {
                 /** @description Hero section call-to-action button. */
@@ -187,7 +194,7 @@ export interface components {
                     display: boolean;
                 };
             } | null;
-            /** @description Per-section visibility chosen in the CMS. A missing key or `display` means visible. Always visible when the event lacks the section visibility feature. Content of hidden sections is still returned; custom sites decide whether to render it. */
+            /** @description Per-section visibility chosen in the CMS. A missing key or `display` means visible. Content of hidden sections is still returned; custom sites decide whether to render it. */
             sections: {
                 about?: {
                     display?: boolean;
@@ -223,6 +230,15 @@ export interface components {
              * @description Resolved public URL for the social share image.
              */
             image_url: string | null;
+            /** @description Title for link previews: the saved title, or a default built from the event name and start date. */
+            share_title: string;
+            /** @description Description for link previews: the saved description, or a default built from the event name, start date and location. */
+            share_description: string;
+            /**
+             * Format: uri
+             * @description Absolute URL of the composed share image for link previews. Null for staging.
+             */
+            share_image_url: string | null;
             /** @description Whether search engines should index the event page. */
             allow_search_engine_indexing: boolean;
         };
@@ -407,7 +423,7 @@ export interface components {
             lastName?: string;
             /**
              * Format: email
-             * @description Registrant's email address.
+             * @description Registrant's email address. Surrounding whitespace is trimmed and the address is lowercased.
              */
             email: string;
             /**
