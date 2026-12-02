@@ -86,5 +86,11 @@ export async function resolveShareUrl(
 }
 
 function firstHeaderValue(headerValue: string | null): string | null {
-  return headerValue?.split(",")[0].trim() || null;
+  if (headerValue === null) {
+    return null;
+  }
+
+  const [firstValue] = headerValue.split(",");
+
+  return firstValue.trim() || null;
 }
