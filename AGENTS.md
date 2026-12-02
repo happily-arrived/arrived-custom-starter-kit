@@ -136,7 +136,7 @@ register, host, sponsors, faqs) renders only when its data or content is non-emp
 `event.display_settings.sections.<key>.display` isn't `false`; `visibleSections()` in
 `components/helpers.ts` holds both checks, and the nav in `event-shell.tsx` reads the same result,
 so a section and its nav link never disagree. Hiding `register` also hides the hero and nav CTAs.
-The API normalizes the flag to visible when the event lacks the feature, so never check plans here,
+Section visibility is not plan-gated: the API returns each flag as saved, so never check plans here,
 and it still returns hidden sections' content (agenda sessions keep their speakers). Adding a section
 means dropping a component into `components/` and rendering it from here. Conditional pages
 (`confirmation`, `livestream`, `photos`) are sibling routes in the `(event)` group and call
