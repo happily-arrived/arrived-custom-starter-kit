@@ -51,6 +51,7 @@ The gates that already exist:
 | `event.display_settings.displayTime` | `event-details.tsx:24` (`?? true`) | Time in event details strip |
 | `form.is_active`, `form.at_capacity` | `event-page.tsx`, `registration-form.tsx` | Registration form |
 | `event.content.displayAttendeesList` | confirmation page | Attendees list |
+| `event.display_settings.displayShareButton` | confirmation page (`=== true`) | Share Event button and dialog (`share-event.tsx`); off unless `true` |
 
 **Decision rules when adding a section:**
 
@@ -214,7 +215,7 @@ If you find yourself needing variants the primitive doesn't expose, prefer a wra
 
 - **Nullable arrays.** `attendees-list.tsx` returns `null` when the array is empty (line 12-14). Mirror this — every section component should return `null` (or skip rendering at the parent) when there's nothing to show.
 - **`heroImage()` covers both fields.** `content.heroImage` and `content.heroGraphic` are both nullable; `heroImage(content)` returns the first non-null. Don't check them separately.
-- **`display_settings` flags default to true.** `event.display_settings.displayLocation ?? true` — undefined means "show it." Mirror this when adding new sub-feature flags. The toggle-style flags (`photos_toggle`, `live_toggle`) default to false and are explicit booleans — read them straight.
+- **`display_settings` flags default to true.** `event.display_settings.displayLocation ?? true` — undefined means "show it." Mirror this when adding new sub-feature flags. The one exception is `displayShareButton`, which is off unless it is `true` (null or missing hides the Share Event button). The toggle-style flags (`photos_toggle`, `live_toggle`) default to false and are explicit booleans — read them straight.
 - **Registration form field names.** `registration-form.tsx:49-55` remaps `emailAddress` / `email_address` → `email`, `firstName` → `first_name`, etc. **Case-sensitive.** Don't change the input names without checking `app/actions/register.ts`. (Detailed in the `happily-api` skill.)
 - **`getPublicAttendees` returns `null` instead of throwing** — and that asymmetry is load-bearing for the confirmation page. If you call queries from a new page, pick your error style deliberately. (See `happily-api` skill.)
 - **`lib/happily/generated/` is read-only.** If a field doesn't exist on the typed payload, regenerate via `npm run api:types` — don't hand-edit and don't import from `generated/` directly. Import from `@/lib/happily/types`.

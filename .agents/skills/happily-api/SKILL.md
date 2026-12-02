@@ -154,9 +154,20 @@ There is no central `event.features` flag. Gating is per-toggle, read directly o
 | `event.display_settings.hideNavigation` | Whether to show the nav at all |
 | `event.display_settings.sections.<key>.display` | Per-section show/hide (`about`, `agenda`, `speakers`, `host`, `sponsors`, `faq`, `register`); missing = visible, `sections` itself is nullable. Already normalized to visible by the API when the event lacks the feature, so don't check plans. Hidden sections' content is still in the payload |
 | `event.content.displayAttendeesList` | Confirmation page attendees |
+| `event.display_settings.displayShareButton` | Share Event button on the confirmation page (off unless `true`) |
 | `eventData.form?.is_active`, `eventData.form?.at_capacity` | Whether to show the registration form |
 
 When you add a new gated section, follow the same pattern — read the flag off the payload, don't introduce a parallel feature-flag system. If the flag doesn't exist on the schema yet, add it upstream and regenerate types.
+
+### Social sharing fields
+
+The payload also carries what the Share Event button and the link-preview tags need, already resolved by the API. Don't recompute any of it in the kit:
+
+| Field | Use |
+| --- | --- |
+| `event.public_url` | Shared URL and `og:url` (custom site URL, else custom domain, else the happily.events subdomain). Nullable: go through `resolveShareUrl()` in `lib/happily/config.ts`, which falls back to the request host locally |
+| `event.metadata.share_title`, `event.metadata.share_description` | `og:`/`twitter:` title and description. Always strings, defaults already applied |
+| `event.metadata.share_image_url` | `og:image` / `twitter:image`. Null with `env=staging`; omit the image tags then, with no fallback to `metadata.image_url` |
 
 ## Conventions
 
