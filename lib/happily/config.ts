@@ -4,6 +4,7 @@ import { PREVIEW_HEADER } from "./preview";
 import type { HappilyEnv } from "./types";
 
 const DEFAULT_API_BASE_URL = "https://app.happily.events";
+const LOCAL_HOST_PATTERN = /^(localhost|127\.0\.0\.1)(:\d+)?$/;
 
 export function getEventId() {
   const eventId = process.env.HAPPILY_EVENT_ID;
@@ -47,4 +48,43 @@ export async function isPreviewRequest(): Promise<boolean> {
 // (staging) data; everything else falls back to the configured env.
 export async function resolveEventEnv(): Promise<HappilyEnv> {
   return (await isPreviewRequest()) ? "staging" : getEventEnv();
+}
+
+// The request host is only a local fallback for events with no public URL
+// configured in Arrived. It is never sent to the API.
+export async function resolveShareUrl(
+  publicUrl: string | null,
+): Promise<string | null> {
+  if (publicUrl !== null) {
+    return publicUrl;
+  }
+
+  const requestHeaders = await headers();
+  const host =
+    firstHeaderValue(requestHeaders.get("x-forwarded-host")) ??
+    firstHeaderValue(requestHeaders.get("host"));
+
+  if (!host) {
+    return null;
+  }
+
+  const forwardedProtocol = firstHeaderValue(
+    requestHeaders.get("x-forwarded-proto"),
+  );
+  const protocol =
+    forwardedProtocol === "http" || forwardedProtocol === "https"
+      ? forwardedProtocol
+      : LOCAL_HOST_PATTERN.test(host)
+        ? "http"
+        : "https";
+
+  try {
+    return new URL(`${protocol}://${host}`).origin;
+  } catch {
+    return null;
+  }
+}
+
+function firstHeaderValue(headerValue: string | null): string | null {
+  return headerValue?.split(",")[0].trim() || null;
 }
